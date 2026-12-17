@@ -46,6 +46,21 @@ changes. OpenAI Codex assisted with the proofs and their verification.
   in Max Petersen's package.
 - Submission.lean now states the two-parameter target at 10000 d^17.
 
+Log-concave path Poincaré and order-dual averaging (`1288 * d^17`)
+
+Jerry Jiaheng Chen (@CubeJerry) is the primary author of the December 17, 2026
+changes, with assistance from Antigravity (Google DeepMind).
+
+- New proofs in Submission/Breakthrough/LogConcavePathVariance.lean,
+  Submission/Breakthrough/DualOrderExposure.lean, and
+  Submission/Breakthrough/TightBound.lean establishing the 161/1250 log-concave
+  1D path Poincaré bound, order-dual averaging across (I, J) and
+  (OrderDual I, OrderDual J), and the 1288 * d^17 feasible ideal-chain bound.
+- Submission/OAI, Submission/Math115, Submission/Joint, and
+  Submission/ContingencyTablesStatement.lean are preserved verbatim from
+  Luka Spinoti's revision (eaa503bcc26c0ff94fa12d1b07e0ccfceed2fb0a).
+- Submission.lean now exports BigOSpeedrun.ContingencyTables.Bound 17 (1288 / 1).
+
 Contingency tables statement for Big O Speedrun
 
 Statement.lean, the 53 marked blocks before the `BigOSpeedrun` namespace

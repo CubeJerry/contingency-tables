@@ -1,17 +1,17 @@
-/- Luka Spinoti (@LSpinoti) is the primary author of this submission,
-with assistance from OpenAI Codex.
+/- Jerry Jiaheng Chen (@CubeJerry) is the primary author of this submission,
+with assistance from Antigravity (Google DeepMind).
 
-Adapted from Max Petersen's Submission.lean (eb66b445).
-This version uses the current two-parameter statement and a joint count
-of the small cells and the donor rectangle. -/
-/- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
-import Submission.Joint.Bound
-import Submission.Joint.QuarterOnly
+Builds on Luka Spinoti's joint count (Submission/Joint), Max Petersen's repair
+and localization refinements (Submission/Math115), EcoDataLab's ideal-chain
+formalization, and OpenAI result #115 (Submission/OAI).
+See README.md, NOTICE, and LICENSE. -/
+/- Copyright (c) 2026 Jerry Jiaheng Chen (@CubeJerry). Apache-2.0; see LICENSE and NOTICE. -/
+import Submission.Breakthrough.TightBound
 
-theorem Race.bound : BigOSpeedrun.ContingencyTables.Bound 17 ((10000 : ℚ) / 1) := by
+theorem Race.bound : BigOSpeedrun.ContingencyTables.Bound 17 ((1288 : ℚ) / 1) := by
   intro I J _ _ _ _ r c htotal H
-  have h : (((10000 : ℚ) / 1 : ℚ) : ℝ) = 10000 := by norm_num
+  have h : (((1288 : ℚ) / 1 : ℚ) : ℝ) = 1288 := by norm_num
   rw [h]
-  exact Math115.Joint.feasible_bound r c htotal H
+  exact Breakthrough.TightBound.feasible_bound_1288 r c htotal H
 
 #print axioms Race.bound

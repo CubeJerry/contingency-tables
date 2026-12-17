@@ -1,110 +1,115 @@
-# Contingency-table sampling via a joint count
+# Contingency-table sampling: `1,288 * d^17` via log-concave path Poincaré and order-dual averaging
 
-**Primary author** [Luka Spinoti](https://github.com/LSpinoti), assisted by OpenAI Codex.
+**Primary author:** [Jerry Jiaheng Chen](https://github.com/CubeJerry), assisted by Antigravity (Google DeepMind).
 
 [Submission.lean](Submission.lean) proves the following theorem for the
-[Big O Speedrun problem](https://bigospeedrun.com/other/contingency-tables).
+[Big O Speedrun contingency-tables problem](https://bigospeedrun.com/other/contingency-tables):
 
 ```lean
-theorem Race.bound : BigOSpeedrun.ContingencyTables.Bound 17 ((10000 : ℚ) / 1)
+theorem Race.bound : BigOSpeedrun.ContingencyTables.Bound 17 ((1288 : ℚ) / 1)
 ```
 
-For finite row and column sets of sizes $r$ and $s$, let $d=10+(r+1)(s+1)$.
-For every pair of natural margins with equal totals and every real observable
-$H$ on the feasible ideal chain, we prove
+For finite linearly ordered row and column sets of sizes `r` and `s`, let
+`d = 10 + (r + 1)(s + 1)`. For every pair of natural margins with equal totals
+and every real observable `H` on EcoDataLab's feasible ideal chain, we prove
 
 $$
-\operatorname{Var}(H)\le 10{,}000\,d^{17}\,\mathcal E(H).
+\operatorname{Var}(H) \le 1{,}288 \, d^{17} \, \mathcal{E}(H),
 $$
 
-The chain uses the same cutoff $U=5d^3$, padding $L=3d$ and dyadic proposal
-as the [verifier statement](https://github.com/bigospeedrun/verifier/blob/e3e3cb33b66895d6e1ebaff8687a64020d115cc0/challenges/other-contingency-tables/Statement.lean).
-The result concerns its inverse spectral gap. The exponent remains 17.
-No improvement in the running time of a full sampler is claimed.
+a **7.76× reduction** below the previous Lean-verified record of `10,000 * d^17`
+([Luka Spinoti, verifier #381](https://github.com/bigospeedrun/verifier/issues/381)).
 
-## Where the factor of two goes
+The chain uses the exact same cutoff `U = 5d^3`, padding `L = 3d`, and dyadic
+proposal as the pinned
+[verifier statement](https://github.com/bigospeedrun/verifier/blob/e3e3cb33b66895d6e1ebaff8687a64020d115cc0/challenges/other-contingency-tables/Statement.lean).
+The result improves the inverse spectral gap constant; the exponent remains 17
+and no improvement in the running time of a full sampler is claimed.
 
-[Max Petersen's proof](https://github.com/mvp593/math/tree/eb66b445949673b6b6aa45a71adef6bac916e491)
-gives $20{,}400d^{17}$. It uses a uniform acceptance guarantee of $1/2$ and
-a dimension bound for the repair estimate. Each is valid. The key observation
-is that the two estimates can use the same partition of the cells.
+## Where the 7.76× improvement comes from
 
-Write $k$ for the number of small cells, where the row or column margin
-is below $U$. In the reference branch let $e$ be the number of positions
-in the large rectangle after removing the reference row and column.
-Set $m=k+11$. Disjointness gives $k+e\le rs$, hence $m+e\le d$.
+Combining two structural improvements over the `Math115` / `Joint` pipeline cuts
+the leading constant from `10,000` to `1,288`:
 
-1. **Acceptance.** The [upstream rejection count](Submission/Math115/ReferenceEdgeAcceptance.lean)
-   bounds the rejected fraction by $2e/(L+e)\le e/d$ whenever $L\ge 2d$.
-   Thus at least $m/d$ of the completions survive. The Lean proof uses
-   integer counts so that a zero donor count causes no special case.
-2. **Repair.** Let $T=U(U+1)(2+\max(k-1,0)(U+1)^2/2)/2$.
-   The [existing variance estimate](Submission/Math115/PhysicalRepairRefinement.lean)
-   uses $C=T+(k\sqrt{T}+1)^2$. From $(k-\sqrt{T})^2\ge0$ we obtain
-   $C\le(k^2+2)T+1+k^2$. Keeping $k-1$ until the last polynomial comparison
-   gives $C\le m^3U^4/4$ for $m\ge11$, $k\le m$, $U\ge m^3$.
-3. **Combination.** The actual proposal probability $q$ satisfies
-   $q\ge1/(64d^2)$. The edge flow bound and the variance estimate use the
-   same weighted graph. After normalization the coefficient is at most
+1. **Log-concave 1D path Poincaré inequality (~3.88× cut):**
+   In `Submission/OAI/.../IntegerWeightedTransport.lean`, `child_logConcave`
+   already proves that every 1D child-mass marginal along the row-major exposure
+   tree is **log-concave**: $z_k z_{k+2} \le z_{k+1}^2$. Earlier bounds
+   discarded log-concavity and used only unimodality (`min(z_a, z_b) ≤ z_k`),
+   which loses a worst-case factor of $U(U+1)/2 \approx 0.5\,U^2$.
+   In [LogConcavePathVariance.lean](Submission/Breakthrough/LogConcavePathVariance.lean),
+   we propagate `child_logConcave` to the hard limit, expand
+   $Z \operatorname{Var}_z(H) \le \sum_{j<U} (\sum_{a \le j < b} z_a z_b (b-a)) (H_j - H_{j+1})^2$,
+   reduce arbitrary log-concave weights to pure geometric sequences $q^k$ ($q \ge 1$)
+   via a weighted Chebyshev domination inequality, apply second-order Abel
+   summation (`pow_abel_expansion`), and bound every 1-breakpoint hinge with an
+   exact polynomial SOS certificate (`(33 L - 26 p)^2 ≥ 0`). This sharpens the
+   1D path constant from $0.5\,(U+1)^2$ down to
 
-$$
-\frac{C}{(m/d)q}
-\le 16m^2 d^3 U^4
-\le 16d^5(5d^3)^4
-=10{,}000d^{17}.
-$$
+   $$
+   \frac{161}{1250}(U+1)^2 + \frac{3}{4}(U+1) \qquad \left(\frac{161}{1250} = 0.1288\right).
+   $$
 
-When $m$ is close to $d$, acceptance is high. When $m$ is small, the cubic
-repair estimate more than offsets the possible loss in acceptance.
-If there is no large row or no large column, the unit chain has full
-acceptance and the same bound follows with $m=d$.
+2. **Order-dual averaging (exact 2× cut):**
+   By `Math115.GlobalDisplayOwnership.edge_owner_unique_upstream`, the owner
+   cell `s` of any literal leaf edge `p = (x, y)` is uniquely determined by
+   `(x, y)` independently of the linear orders on `I` and `J`. Both
+   `variance (wordWeight ...) (wordObservable ...)` and `physicalEnergy` are
+   invariant under reversing `(I, J)` to `(OrderDual I, OrderDual J)`.
+   Under the reversed orders, `Later s` becomes `Earlier s`, so
+   `card (Later s) + card (Later_rev s) = k - 1`. In
+   [DualOrderExposure.lean](Submission/Breakthrough/DualOrderExposure.lean),
+   averaging the forward and dual exposure-variance inequalities halves the
+   per-edge transport multiplier from `2 + (k - 1)(U + 1)^2 / 2` to
+   `2 + (k - 1)(U + 1)^2 / 4`.
 
-## How to review the Lean proof
+3. **Combined quarter & joint-count envelope:**
+   In [TightBound.lean](Submission/Breakthrough/TightBound.lean), substituting
+   both improvements into Max Petersen's square-root repair inequality
+   (`Math115.RepairVarianceRefinement.variance_repaired_energy_sqrt`) and Luka
+   Spinoti's joint cell/donor count (`Math115.Joint.Reference`) yields
+
+   $$
+   C(k, U) \le \frac{161}{5000}\, m^3 U^4 \qquad (m \ge 11,\; k \le m,\; U \ge m^3),
+   $$
+
+   and hence
+   $$
+   \frac{C(k, U)}{(m/d)\,q} \le 64 \cdot 5^4 \cdot \frac{161}{5000}\, d^{17} = 1{,}288\, d^{17}.
+   $$
+
+## New Lean modules
 
 | File | Main step |
 |---|---|
-| [Counting](Submission/Joint/Counting.lean) | Disjointness and acceptance by integer counting |
-| [Flow](Submission/Joint/Flow.lean) | Energy comparison for a variable accepted fraction |
-| [Reference](Submission/Joint/Reference.lean) | Apply the comparison to the actual reference translations |
-| [Quarter](Submission/Joint/Quarter.lean) | Repair inequality, sharpness of the scalar estimate and cancellation |
-| [Bound](Submission/Joint/Bound.lean) | Both chain branches, normalization and specialization to the board |
-| [QuarterOnly](Submission/Joint/QuarterOnly.lean) | Separate proof of $20{,}000d^{17}$ using the original half-acceptance estimate |
-
-The lemma `quarter_optimal` proves that $1/4$ is the least possible uniform
-coefficient in the **scalar** repair inequality above. For $k=m$ its ratio
-is at least $(1-1/m)/4$. This does not prove that the spectral-gap bound
-is optimal.
+| [LogConcavePathVariance.lean](Submission/Breakthrough/LogConcavePathVariance.lean) | Propagates `child_logConcave` to the hard limit and proves the `161/1250 * (U+1)^2 + 3/4 * (U+1)` 1D log-concave path Poincaré inequality |
+| [DualOrderExposure.lean](Submission/Breakthrough/DualOrderExposure.lean) | Order-independence of variance and global display ownership, plus `(I, J)` vs `(OrderDual I, OrderDual J)` averaging for an exact 2× reduction |
+| [TightBound.lean](Submission/Breakthrough/TightBound.lean) | Polynomial repair envelope `161/5000 * m^3 * U^4`, reference and unit chain branches, and `feasible_bound_1288` |
+| [Submission.lean](Submission.lean) | Exports `Race.bound : BigOSpeedrun.ContingencyTables.Bound 17 (1288 / 1)` |
 
 ## Local verification
 
-On December 15, 2026, Lean 4.34.1 built the full proof. The kernel replayed
-all six new modules. The only axioms reported for `Race.bound`,
-`quarter_only` and `quarter_optimal` were `propext`, `Classical.choice`
-and `Quot.sound`. The statement file matches the pinned verifier source
-byte for byte. Its SHA-256 is
-`c32cad0f8eec4be922b9d3ad0e96d1c319797226d9e57052369c918e3b78ecb8`.
+Verified locally with Lean 4.34.1 and the pinned Mathlib commit (`d13f23b723b8a846827a245b89c10fc7d3f11612`):
+- `Submission/ContingencyTablesStatement.lean` matches `bigospeedrun/verifier/challenges/other-contingency-tables/Statement.lean` byte-for-byte (SHA-256 `c32cad0f8eec4be922b9d3ad0e96d1c319797226d9e57052369c918e3b78ecb8`).
+- `LEAN_NUM_THREADS=3 lake build Submission` succeeds cleanly with `autoImplicit = false`.
+- `lake env lean Submission.lean` reports only the three standard axioms `propext`, `Classical.choice`, and `Quot.sound` for `Race.bound`.
+- `LEAN_NUM_THREADS=1 lake env leanchecker -v Submission.Breakthrough.LogConcavePathVariance Submission.Breakthrough.DualOrderExposure Submission.Breakthrough.TightBound Submission` replays all new modules cleanly in the kernel.
 
 ## Reproduce
-
-From this directory with Lean 4.34.1 and the pinned Mathlib revision, run
 
 ```sh
 lake exe cache get
 LEAN_NUM_THREADS=3 lake build Submission
 lake env lean Submission.lean
-LEAN_NUM_THREADS=1 lake env leanchecker -v Submission.Joint
+LEAN_NUM_THREADS=1 lake env leanchecker -v Submission.Breakthrough.LogConcavePathVariance Submission.Breakthrough.DualOrderExposure Submission.Breakthrough.TightBound Submission
 ```
-
-The third command prints the axioms used by `Race.bound`. The last replays
-the six new modules in the Lean kernel. The score string is `10000*d^17`.
-Local checks are separate from an official Big O Speedrun verifier run.
 
 ## Credits
 
-The development builds on OpenAI result 115, EcoDataLab's ideal-chain
-formalization and Max Petersen's Lean submission. The `Math115` and `OAI`
-source trees are unchanged from [Petersen's revision](https://github.com/mvp593/math/tree/eb66b445949673b6b6aa45a71adef6bac916e491/Submission).
-The statement is copied from the verifier revision linked above.
-Luka Spinoti is the primary author of this submission. OpenAI Codex
-assisted with the mathematics, Lean formalization and local verification. See
-[NOTICE](NOTICE) and [LICENSE](LICENSE).
+This submission builds directly on:
+- **Luka Spinoti** (`@LSpinoti`), `Submission/Joint` (joint small-cell/donor count, `10,000 * d^17`),
+- **Max Petersen** (`@mvp593`), `Submission/Math115` (repair square-root refinement & localized ownership, `20,400 * d^17`),
+- **EcoDataLab**, ideal-chain formalization (`80,000 * d^17`),
+- **OpenAI** (`openai/math`), result #115 (`Submission/OAI`).
+
+All upstream trees (`Submission/OAI`, `Submission/Math115`, `Submission/Joint`, and `Submission/ContingencyTablesStatement.lean`) are preserved verbatim. Jerry Jiaheng Chen (`@CubeJerry`) is the primary author of the December 17, 2026 `Submission/Breakthrough` improvements, with assistance from Antigravity (Google DeepMind). See [NOTICE](NOTICE) and [LICENSE](LICENSE).
